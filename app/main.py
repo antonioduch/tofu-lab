@@ -38,5 +38,5 @@ def lista():
 #
 volumes {
  volume_name = docker_volume.data.name
- container_path = "/data"
+ container_path = "/data/repository"
 }
