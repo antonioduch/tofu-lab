@@ -1,42 +1,24 @@
 from fastapi import FastAPI
-import sqlite3
 import os
+import sqlite3
 
 app = FastAPI()
 
-# Assicura la directory persistente
+# Assicura la directory persistente in un path assoluto
 os.makedirs("/data", exist_ok=True)
-DB_PATH = "data/repository.db"
-
-# Crea il DB e la tabella se non esistono
-conn = sqlite3.connect(DB_PATH)
-conn.execute("""CREATE TABLE IF NOT EXISTS utenti (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    nome TEXT NOT NULL
-)""")
-conn.commit()
-conn.close()
+DB_PATH = "/data/repository.db"
 
 @app.get("/")
-def home():
-    return {"msg": "API pronta"}
-
-@app.get("/add/{nome}")
-def add(nome: str):
+def read_root():
     conn = sqlite3.connect(DB_PATH)
-    conn.execute("INSERT INTO utenti (nome) VALUES (?)", (nome,))
+    cursor = conn.cursor()
+    cursor.execute("CREATE TABLE IF NOT EXISTS counts (id INTEGER PRIMARY KEY, hits INTEGER)")
+    cursor.execute("INSERT OR IGNORE INTO counts (id, hits) VALUES (1, 0)")
+    cursor.execute("UPDATE counts SET hits = hits + 1 WHERE id = 1")
     conn.commit()
+    
+    cursor.execute("SELECT hits FROM counts WHERE id = 1")
+    hits = cursor.fetchone()[0]
     conn.close()
-    return {"msg": f"{nome} aggiunto"}
-
-@app.get("/lista")
-def lista():
-    conn = sqlite3.connect(DB_PATH)
-    utenti = conn.execute("SELECT * FROM utenti").fetchall()
-    conn.close()
-    return {"utenti": utenti}
-#
-volumes {
- volume_name = docker_volume.data.name
- container_path = "/data/repository"
-}
+    
+    return {"message": "Database persistente!", "visite": hits}
